@@ -8,7 +8,7 @@ The project is designed as a local-first engineering assistant: a user can descr
 
 AI coding tools are useful, but larger tasks often need coordination: planning, file ownership, retries, validation, state recovery, and a reliable way for a human to approve work before files are generated. ARCHON addresses that coordination layer.
 
-The core goals visible in this repository are:
+Core design goals:
 
 - Convert conversational requirements into structured project plans.
 - Keep execution approval-gated so worker generation does not start accidentally.
@@ -150,7 +150,7 @@ Copy `.env.example` to `.env` and fill in the values required for your workflow.
 cp .env.example .env
 ```
 
-Environment variables discoverable from `.env.example` and `src/config/settings.py`:
+Supported environment variables (defined in `src/config/settings.py` and `.env.example`):
 
 | Variable | Purpose |
 |---|---|
@@ -231,7 +231,7 @@ Edit `.env` before running the daemon or checks.
 ### Recommended Local CLI Mode
 
 ```bash
-./.venv/bin/python main.py --cli --no-telegram
+python main.py --cli --no-telegram
 ```
 
 This starts the Textual CLI and disables Telegram for local testing.
@@ -239,19 +239,19 @@ This starts the Textual CLI and disables Telegram for local testing.
 ### Daemon Without Telegram
 
 ```bash
-./.venv/bin/python main.py --no-telegram
+python main.py --no-telegram
 ```
 
 ### Daemon With CLI And Telegram
 
 ```bash
-./.venv/bin/python main.py --cli
+python main.py --cli
 ```
 
 ### Headless Daemon
 
 ```bash
-./.venv/bin/python main.py
+python main.py
 ```
 
 Telegram starts only when `TELEGRAM_BOT_TOKEN` is configured and Telegram is not disabled.
@@ -261,7 +261,7 @@ Telegram starts only when `TELEGRAM_BOT_TOKEN` is configured and Telegram is not
 Start the CLI:
 
 ```bash
-./.venv/bin/python main.py --cli --no-telegram
+python main.py --cli --no-telegram
 ```
 
 Inside the CLI:
@@ -335,38 +335,19 @@ pytest
 Run operational checks:
 
 ```bash
-./.venv/bin/python -m scripts.preflight
-./.venv/bin/python -m scripts.healthcheck
-./.venv/bin/python -m scripts.check_connections
-./.venv/bin/python -m scripts.smoke_fullstack
-./.venv/bin/python -m scripts.backup_restore_test
-./.venv/bin/python -m scripts.load_simulation
+python -m scripts.preflight
+python -m scripts.healthcheck
+python -m scripts.check_connections
+python -m scripts.smoke_fullstack
+python -m scripts.backup_restore_test
+python -m scripts.load_simulation
 ```
 
 Additional phase-check scripts are available under `scripts/`.
 
 ## Deployment
 
-The repository includes a systemd unit:
-
-```text
-ai-orchestrator.service
-```
-
-The current service file is configured for this local path:
-
-```text
-/home/caglarkc/Desktop/Github/caglarkc-agent
-```
-
-Before using it on another machine, update:
-
-- `User`
-- `WorkingDirectory`
-- `EnvironmentFile`
-- `ExecStart`
-- `StandardOutput`
-- `StandardError`
+The repository includes a systemd unit template (`ai-orchestrator.service`). Before installing it on a target host, update `User`, `WorkingDirectory`, `EnvironmentFile`, `ExecStart`, `StandardOutput`, and `StandardError` to match your environment.
 
 Typical systemd flow:
 
@@ -400,29 +381,9 @@ The codebase includes several guardrails that are important for an AI code-gener
 - **State recovery**: LangGraph checkpoints and JSON state snapshots support recovery after interruption.
 - **Memory consolidation locks**: The memory pipeline uses time gates, session gates, and lock files to avoid repeated or concurrent consolidation.
 
-## Current Limitations
+## Known Caveats
 
-- No screenshot or image assets were found in the repository.
-- No `LICENSE` file was found in the project root.
-- No Dockerfile or container deployment configuration was found.
-- OpenRouter and Ollama settings/probe helpers exist, but active worker generation in the inspected code is Gemini-only.
-- `AIScanner.scan_all()` currently returns only the Gemini scan result, even though individual Ollama and OpenRouter scan methods exist.
-- `scripts/preflight.py` requires a configured Ollama model, while the active worker generation path uses Gemini.
-- Several docs are written in Turkish; the README is intentionally written in English for international portfolio use.
-
-## Future Improvements
-
-Potential next steps based on the repository's docs and current implementation:
-
-- Expand `AIScanner.scan_all()` to include Ollama and OpenRouter when configured.
-- Align preflight requirements with the active provider strategy, or clearly separate optional local-provider checks from required runtime checks.
-- Add true multi-provider worker fallback if Ollama/OpenRouter should be part of execution, not only settings/probes.
-- Add a Dockerfile or compose setup if container deployment is desired.
-- Add screenshots or conceptual architecture images for portfolio presentation.
-- Add a root `LICENSE` file if the project is intended for public reuse.
-- Add coverage reporting and CI configuration for automated test visibility.
-- Continue developing worker tool-calling support if workers should inspect and execute generated code directly.
-
-## Repository Status Summary
-
-ARCHON is best described as a local, approval-gated AI software development orchestrator with a LangGraph execution core, SQLite persistence, Textual and Telegram interfaces, Gemini-backed planning/generation/review, validation and recovery tooling, and an extensive skill-document library.
+- OpenRouter and Ollama settings and probe methods exist in `src/config/settings.py` and `src/core/ai_scanner.py`, while active worker generation in `src/core/llm_providers.py` uses Gemini.
+- `AIScanner.scan_all()` currently invokes only `scan_gemini()`, even though `scan_ollama()` and `scan_openrouter()` are implemented.
+- `scripts/preflight.py` requires `OLLAMA_BASE_URL` and `OLLAMA_MODEL` to pass environment and provider checks.
+- Supporting operational docs under `docs/` and `RUNBOOK.md` are primarily written in Turkish.
